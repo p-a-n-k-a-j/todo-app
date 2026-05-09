@@ -31,6 +31,25 @@ public class GlobalExceptionHandler {
                 ));
 
     }
+
+    // 400 Missing fields, wrong format, or invalid JSON in request.
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> handleIllegalArgException(IllegalArgumentException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of(
+                        "error", ex.getMessage(),
+                        "status", HttpStatus.BAD_REQUEST.value()
+                ));
+    }
+
+    @ExceptionHandler(ExpiredJwtException.class)
+    public ResponseEntity<?>  handleJwtExpiration(ExpiredJwtException ex){
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "message" , "token expired"+ ex.getMessage(),
+                "status", HttpStatus.UNAUTHORIZED.value()
+        ));
+    }
+
 // 403 FORBIDDEN When a user is authenticated but not allowed to access that resource.
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<?> handleRuntimeException(RuntimeException ex){
@@ -51,21 +70,4 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // 400 Missing fields, wrong format, or invalid JSON in request.
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<?> handleIllegalArgException(IllegalArgumentException ex){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of(
-                        "error", ex.getMessage(),
-                        "status", HttpStatus.BAD_REQUEST.value()
-                ));
-    }
-
-    @ExceptionHandler(ExpiredJwtException.class)
-    public ResponseEntity<?>  handleJwtExpiration(ExpiredJwtException ex){
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                "message" , "token expired"+ ex.getMessage(),
-                "status", HttpStatus.UNAUTHORIZED.value()
-        ));
-    }
 }

@@ -16,29 +16,34 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
     private final JWTUtil jwtUtil;
-    private final SecurityConfig config;
+    private final PasswordEncoder passwordEncoder;
     private final CustomUserDetailsService userDetailsService;
 
     @Autowired
-    public UserService(UserRepository userRepository, JWTUtil jwtUtil, SecurityConfig config, CustomUserDetailsService userDetailsService){
+    public UserService(UserRepository userRepository, JWTUtil jwtUtil, PasswordEncoder passwordEncoder, CustomUserDetailsService userDetailsService){
         this.userRepository = userRepository;
         this.jwtUtil = jwtUtil;
-        this.config = config;
+        this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
     }
     public UserDto register(SignupUserRequest request) {
+        Optional<User> userFound = userRepository.findByEmail(request.getEmail());
+        if(userFound.isPresent()){
+            throw new RuntimeException("User already in use");
+        }
         User user = new User();
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setActive(true);
         user.setRefreshToken(null);
-        user.setPassword(config.passwordEncoder().encode(request.getPassword()));
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
 
         User savedUser = userRepository.save(user);
 
@@ -54,9 +59,9 @@ public class UserService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found!"));
 
-        PasswordEncoder passwordEncoder= config.passwordEncoder();
+
         if (passwordEncoder.matches(password, user.getPassword())) {
-            CustomUserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
+            CustomUserDetails userDetails = new CustomUserDetails(user);
             String accessToken= jwtUtil.generateAccessToken( userDetails);
             String refreshToken = jwtUtil.generateRefreshToken(userDetails);
             user.setRefreshToken(refreshToken);
@@ -76,7 +81,7 @@ public class UserService {
                 .orElseThrow(()-> new UsernameNotFoundException("User Not Found!"));
 
        if(updateUserDto.getUsername() != null) userFound.setUsername(updateUserDto.getUsername());
-       if(updateUserDto.getPassword() != null) userFound.setPassword(config.passwordEncoder().encode(updateUserDto.getPassword()));
+       if(updateUserDto.getPassword() != null) userFound.setPassword(passwordEncoder.encode(updateUserDto.getPassword()));
        userRepository.save(userFound);
 
     }

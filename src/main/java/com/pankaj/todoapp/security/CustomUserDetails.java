@@ -12,7 +12,7 @@ import java.util.List;
 //@Component hata do — because CustomUserDetails ko manually create karte ho UserDetailsService ke andar.
 public class CustomUserDetails implements UserDetails {
     private final User user;
-    CustomUserDetails(User user){
+    public CustomUserDetails(User user){
         this.user = user;
     }
 
